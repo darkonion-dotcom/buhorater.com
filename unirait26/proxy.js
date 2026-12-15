@@ -4,12 +4,15 @@ const rateLimitMap = new Map()
 
 export function proxy(request) {
   const { pathname } = request.nextUrl
-  
-  // CAMBIO: Se eliminó "|| 'MX'". Si no hay header, no entra.
+  const userAgent = request.headers.get('user-agent') || ''
+
+  // Permite el paso a los robots de búsqueda y a la herramienta de inspección de Google
+  const esBotBuscador = /googlebot|google-inspectiontool|bingbot|slurp|duckduckbot/i.test(userAgent)
+
   const country = request.headers.get('cf-ipcountry') || request.headers.get('x-vercel-ip-country')
 
-  // Si country es null, undefined o cualquier cosa que no sea 'MX', bloquea.
-  if (process.env.NODE_ENV === 'production' && country !== 'MX') {
+  // Si NO es un bot buscador y NO es de México, bloquea con 403
+  if (process.env.NODE_ENV === 'production' && !esBotBuscador && country !== 'MX') {
     return new NextResponse(
       JSON.stringify({ error: "Búho Rater solo está disponible para estudiantes en México." }),
       { status: 403, headers: { 'Content-Type': 'application/json' } }
@@ -17,8 +20,6 @@ export function proxy(request) {
   }
 
   if (pathname.startsWith('/api/')) {
-    // También quitamos la asunción de localhost en producción si prefieres ser estricto
-    // (Aunque para rate-limit se recomienda tener un valor fallback para que no truene el Map)
     const ip = request.headers.get('cf-connecting-ip') || request.ip || request.headers.get('x-forwarded-for') || 'unknown'
     
     const ahora = Date.now()
