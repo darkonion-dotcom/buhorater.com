@@ -6,15 +6,23 @@ export function proxy(request) {
   const { pathname } = request.nextUrl
   const userAgent = request.headers.get('user-agent') || ''
 
-  // Permite el paso a los robots de búsqueda y a la herramienta de inspección de Google
+  // Permite el paso a robots de búsqueda
   const esBotBuscador = /googlebot|google-inspectiontool|bingbot|slurp|duckduckbot/i.test(userAgent)
 
   const country = request.headers.get('cf-ipcountry') || request.headers.get('x-vercel-ip-country')
 
-  // Si NO es un bot buscador y NO es de México, bloquea con 403
-  if (process.env.NODE_ENV === 'production' && !esBotBuscador && country !== 'MX') {
+  // Solo bloquea por país si intentan PUBLICAR una reseña y la cabecera indica explícitamente un país distinto a MX
+  // Si country es null (sin cabecera), permite el paso para no bloquear usuarios reales
+  if (
+    process.env.NODE_ENV === 'production' &&
+    !esBotBuscador &&
+    pathname.startsWith('/api/resenas') &&
+    request.method === 'POST' &&
+    country &&
+    country !== 'MX'
+  ) {
     return new NextResponse(
-      JSON.stringify({ error: "Búho Rater solo está disponible para estudiantes en México." }),
+      JSON.stringify({ error: "Solo se permiten reseñas desde México. Si usas iCloud Private Relay o VPN, desactívalo para publicar." }),
       { status: 403, headers: { 'Content-Type': 'application/json' } }
     )
   }
