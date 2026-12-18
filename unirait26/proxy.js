@@ -61,11 +61,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: [
-    '/api/resenas/:path*',
-    '/api/maestros/:path*',
-    '/api/profesor/:path*',
-    '/api/contador/:path*',
-    '/((?!_next/static|_next/image|favicon.ico).*)',
-  ],
+  matcher: ['/api/resenas/:path*'],
 }

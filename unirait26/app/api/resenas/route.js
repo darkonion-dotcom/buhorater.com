@@ -37,7 +37,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const country = request.headers.get('x-vercel-ip-country');
+    const country =
+      request.headers.get('cf-ipcountry') ||
+      request.headers.get('x-vercel-ip-country');
     
     if (country && country !== 'MX' && country !== 'US') {
       return NextResponse.json({ 
@@ -105,6 +107,7 @@ export async function POST(request) {
 
       return NextResponse.json({ error: mensajeError }, { status: 400 });
     }
+
     const { error: insertError } = await supabaseAdmin.from('resenas').insert([{ 
       maestro_id, 
       texto, 
